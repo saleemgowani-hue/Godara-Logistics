@@ -3013,102 +3013,6 @@ if "bill" in st.query_params:
     st.stop()
 
 
-# ---------- Desktop icon (online app ke liye) ----------
-_ICON_PS = r"""
-$ErrorActionPreference = 'Stop'
-try {
-  Write-Host '1/3  Logo icon taiyaar ho raha hai...'
-  $t = [IO.File]::ReadAllText($env:SELF)
-  $k = '::' + 'ICO' + '::'
-  $p = $t.IndexOf($k)
-  if ($p -lt 0) { throw 'File adhoori hai - app se dobara download karein.' }
-  $b64 = ($t.Substring($p + $k.Length) -replace '\s', '')
-  $n = $env:APPNAME; $u = $env:APPURL
-  $dest = Join-Path $env:APPDATA 'SSGVoiceLR'
-  New-Item -ItemType Directory -Force -Path $dest | Out-Null
-  $ico = Join-Path $dest ($n + '.ico')
-  [IO.File]::WriteAllBytes($ico, [Convert]::FromBase64String($b64))
-
-  Write-Host '2/3  Chrome / Edge dhoondh rahe hain...'
-  $c = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
-         "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
-         "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe",
-         "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
-         "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")
-  $br = $c | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-  if ($br) { Write-Host ('     Mil gaya: ' + $br) } else { Write-Host '     Chrome/Edge nahi mila - normal browser link banega.' }
-
-  Write-Host '3/3  Desktop par icon bana rahe hain...'
-  $desk = [Environment]::GetFolderPath('Desktop')
-  if ($br) {
-    $lnk = Join-Path $desk ($n + '.lnk')
-    $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-    $s.TargetPath = $br; $s.Arguments = '--app=' + $u; $s.IconLocation = $ico + ',0'; $s.Description = $n; $s.Save()
-  } else {
-    $lnk = Join-Path $desk ($n + '.url')
-    Set-Content -Path $lnk -Value ("[InternetShortcut]`r`nURL=" + $u + "`r`nIconFile=" + $ico + "`r`nIconIndex=0")
-  }
-  if (-not (Test-Path $lnk)) { throw ('Icon file nahi bani: ' + $lnk) }
-  Write-Host ''
-  Write-Host ('HO GAYA!  Desktop par "' + $n + '" icon ban gaya hai.') -ForegroundColor Green
-  Write-Host ('Jagah: ' + $lnk)
-} catch {
-  Write-Host ''
-  Write-Host ('ERROR: ' + $_.Exception.Message) -ForegroundColor Red
-  Write-Host 'Is screen ka photo SSG Softech Solution ko bhejein.' -ForegroundColor Yellow
-}
-"""
-
-def desktop_icon_bat():
-    """Ek .bat file: double-click par desktop par company logo wala icon banata hai jo online app kholta hai."""
-    from PIL import Image
-    url = re.sub(r"[^A-Za-z0-9:/._?=&%~+-]", "", app_url())
-    name = re.sub(r"[^A-Za-z0-9 ._-]", "", str(cfg("COMPANY_NAME")).title()).strip()[:40] or "Voice"
-    name = name + " LR"
-    if os.path.exists(LOGO):
-        im = Image.open(LOGO).convert("RGBA")
-    else:
-        im = Image.new("RGBA", (256, 256), (230, 107, 0, 255))
-    side = max(im.size); sq = Image.new("RGBA", (side, side), (255, 255, 255, 0))
-    sq.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2), im)
-    buf = io.BytesIO()
-    sq.resize((256, 256)).save(buf, "ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    b64 = base64.b64encode(buf.getvalue()).decode()
-    b64 = "\n".join(b64[i:i + 76] for i in range(0, len(b64), 76))
-    enc = base64.b64encode(_ICON_PS.strip().replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-16-le")).decode()
-    head = (
-        "@echo off\n"
-        f"title {name} - Desktop Icon\n"
-        "echo.\n"
-        f"echo  {name} - Desktop par icon bana rahe hain...\n"
-        "echo.\n"
-        f'set "APPURL={url}"\n'
-        f'set "APPNAME={name}"\n'
-        'set "SELF=%~f0"\n'
-        f"powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand {enc}\n"
-        "if errorlevel 9009 echo ERROR: PowerShell nahi mila.\n"
-        "echo.\npause\nexit /b\n"
-    )
-    body = head + "::ICO::\n" + b64 + "\n"
-    return name, body.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
-
-def desktop_icon_box():
-    if not app_url():   # laptop version: "Shortcut to Desktop.bat" use karein
-        return
-    with st.sidebar:
-        st.markdown("### 💻 Desktop par icon")
-        st.caption("Laptop/computer par is app ka logo wala icon banayein. Icon dabate hi app alag window mein khulegi.")
-        try:
-            name, data = desktop_icon_bat()
-            st.download_button("⬇️ Desktop Icon file download karein", data, file_name=f"{name} - Desktop Icon.bat",
-                               mime="application/octet-stream", use_container_width=True, type="primary")
-            st.caption("1. Download hui file par double-click karein.  \n"
-                       "2. 'Windows protected your PC' aaye to **More info > Run anyway**.  \n"
-                       "3. Desktop par icon ban jaayega.")
-        except Exception as e:
-            st.caption(f"Icon file nahi ban payi: {e}")
-        st.caption("📱 Mobile par: Chrome mein **⋮ > Add to Home screen**.")
-
 login_gate()
 
 # ---------- UI ----------
@@ -3117,7 +3021,6 @@ st.title("🚚 Bolkar LR Bharein")
 st.caption(cfg("COMPANY_NAME"))
 MENU = ["Naya LR", "Saved LR", "🧾 Bill", "🗂️ Saved Bills", "🏢 Parties", "📒 LR Register", "📊 Reports", "Company Details", "🔐 Password"]
 page = st.radio("Menu", MENU, horizontal=True, key="page", label_visibility="collapsed")
-desktop_icon_box()
 
 if page == "🔐 Password":
     st.subheader("Password badlein")
