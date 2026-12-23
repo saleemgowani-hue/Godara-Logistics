@@ -3087,10 +3087,11 @@ if page == "Naya LR":
                    "ya purani LR badalni ho to 'Saved LR' se Edit karein.")
     for who, gk in (("consignor", "f_cnor_gst"), ("consignee", "f_cnee_gst")):
         _pn = party_names()
-        if _pn:
-            st.selectbox(f"📋 Saved {who} chunein", _pn, index=None, key="pick_" + who,
-                         placeholder="Naam type karke dhoondhein, ya neeche naya naam likhein",
-                         on_change=_party_pick_cb, args=(who,))
+        # dropdown hamesha dikhe - list khaali ho tab bhi
+        st.selectbox(f"📋 Saved {who} chunein", _pn, index=None, key="pick_" + who,
+                     placeholder="Naam type karke dhoondhein, ya neeche naya naam likhein" if _pn
+                                 else "Abhi khaali - LR save karte hi naam yahan aa jaayenge",
+                     on_change=_party_pick_cb, args=(who,))
         n1, n2 = st.columns([2, 1])
         n1.text_input(who.capitalize(), key="f_" + who, on_change=_party_gst_cb, args=(who,))
         n2.text_input(f"{who.capitalize()} GSTIN", key=gk, on_change=_gst_upper_cb, args=(gk,),
@@ -3101,9 +3102,9 @@ if page == "Naya LR":
     c1, c2 = st.columns(2)
     _pl = place_names()
     for col_, k, lab in ((c1, "frm", "From"), (c2, "to", "To")):
-        if _pl:
-            col_.selectbox(f"📋 Saved {lab} chunein", _pl, index=None, key="pick_" + k,
-                           placeholder="Jagah type karke dhoondhein", on_change=_place_pick_cb, args=(k,))
+        col_.selectbox(f"📋 Saved {lab} chunein", _pl, index=None, key="pick_" + k,
+                       placeholder="Jagah type karke dhoondhein" if _pl else "Abhi khaali - LR save hote hi aayega",
+                       on_change=_place_pick_cb, args=(k,))
         col_.text_input(lab, key="f_" + k)
     c1, c2 = st.columns(2)
     c1.text_input("Truck No.", key="f_truck")
